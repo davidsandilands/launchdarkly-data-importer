@@ -2,7 +2,7 @@
 
 Standard, versioned metric packs that bring LaunchDarkly usage and adoption data into the metrics tools you already run: Prometheus, Grafana, Datadog and Splunk.
 
-**Support level: example code, not a supported LaunchDarkly product.** _(To be confirmed with PS and legal before any public release.)_
+**This is an experiment, not a supported LaunchDarkly product. It is example code and is not meant for production use.**
 
 ```
 your scraper ──> ld-pack-exporter :9712/metrics ──> LaunchDarkly REST API (GET only)
@@ -89,3 +89,7 @@ Layout:
 - `packs/`: pack definitions, embedded into the binary at build time
 
 How the runtime choice was made: [docs/spike-2026-10-15.md](docs/spike-2026-10-15.md).
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
