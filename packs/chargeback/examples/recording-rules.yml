@@ -1,0 +1,25 @@
+# Example customer-owned inputs for chargeback. Replace with your own values.
+# These are plain Prometheus recording rules so they live in your config,
+# version control and review process, not in LaunchDarkly or the exporter.
+# The project-to-team mapping (launchdarkly_project_owner_info) is shared with
+# the usage pack, see ../../usage/examples/recording-rules.yml.
+groups:
+  - name: launchdarkly-chargeback-inputs
+    interval: 5m
+    rules:
+      # The cMAU line on your invoice for the period, in your currency.
+      - record: chargeback_invoice_cmau_amount
+        expr: vector(10000)
+      # Your contracted cMAU limit.
+      - record: chargeback_contracted_cmau
+        expr: vector(1500000)
+
+  - name: launchdarkly-chargeback
+    interval: 5m
+    rules:
+      - record: application:launchdarkly_chargeback_clientside_mau:share
+        expr: |
+          launchdarkly_chargeback_clientside_mau_by_application
+            / scalar(sum(launchdarkly_chargeback_clientside_mau_by_application))
+      - record: application:launchdarkly_chargeback_clientside_mau:cost
+        expr: application:launchdarkly_chargeback_clientside_mau:share * scalar(chargeback_invoice_cmau_amount)

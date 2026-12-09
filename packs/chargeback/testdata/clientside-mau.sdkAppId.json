@@ -1,0 +1,49 @@
+{
+  "_links": {
+    "parent": {
+      "href": "/api/v2/usage",
+      "type": "application/json"
+    },
+    "self": {
+      "href": "/api/v2/usage/clientside-mau",
+      "type": "application/json"
+    }
+  },
+  "metadata": [
+    {
+      "sdkAppId": "checkout-web"
+    },
+    {
+      "sdkAppId": "checkout-ios"
+    },
+    {
+      "sdkAppId": "payments-web"
+    },
+    {
+      "sdkAppId": "Unknown"
+    }
+  ],
+  "series": [
+    {
+      "time": 1791849600000,
+      "0": 1000,
+      "1": 400,
+      "2": 300,
+      "3": 90
+    },
+    {
+      "time": 1791936000000,
+      "0": 1200,
+      "1": 450,
+      "2": 320,
+      "3": 100
+    },
+    {
+      "time": 1791763200000,
+      "0": 900,
+      "1": 380,
+      "2": 280,
+      "3": 80
+    }
+  ]
+}

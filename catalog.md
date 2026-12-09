@@ -1,10 +1,11 @@
 # Pack catalog
 
-Only `usage` is built. The rest are candidates, drawn from a survey of the public LaunchDarkly OpenAPI spec (2026-10-15). Each one needs its own spike against a real account before its contract is written. See [docs/pack-spec.md](docs/pack-spec.md#adding-a-pack).
+`usage` and `chargeback` are built. The rest are candidates, drawn from a survey of the public LaunchDarkly OpenAPI spec (2026-10-15). Each one needs its own spike against a real account before its contract is written. See [docs/pack-spec.md](docs/pack-spec.md#adding-a-pack).
 
 | Pack | Status | Answers | Source endpoints | Shape and notes |
 |---|---|---|---|---|
 | **usage** | v1 draft | How much LaunchDarkly does each project and environment use? Showback. | `usage/service-connections`, `total-mau`, `clientside-mau`, `total-contexts`, `experimentation-keys` | `series_by_metadata`. One call covers the whole account. |
+| **chargeback** | v1 draft | Which application drives client-side MAU, and how much usage no application claims? Chargeback. | `usage/clientside-mau` grouped by `sdkAppId`, and by `projectId`, `environmentId`, `sdkAppId` | `series_by_metadata`, with the new `application` label. Ported from ld-billing-viewer. Fixtures are hand-built, not recorded. |
 | usage-extended | candidate | Data Export, AI and observability consumption | `usage/data-export-events`, `warehouse-export`, `ai-runs`, `observability/*` | Same shape, so it is probably config only. Observability is by project only, with no environment. |
 | flag-hygiene | candidate | How healthy is each project's flag inventory? | `flags/{proj}` with `limit=1` and a filter (state, type, `codeReferences.max=0`, `evaluated`), read via `totalCount`. Also `flag-statuses/{proj}/{env}` and Insights `charts/flags/stale` | Needs a new `count_by_filter` shape and a fan-out per project, possibly per environment. Watch the call budget. Counts only, never flag keys. |
 | delivery | candidate | DORA-style delivery metrics | `engineering-insights/insights/scores`, `charts/deployments/frequency`, `charts/lead-time`, `charts/releases/frequency` | Beta, and needs Engineering Insights set up. The chart shape `{series[{metadata, data[{x,y}]}]}` needs a parser. The `application` label would need a spec change. |

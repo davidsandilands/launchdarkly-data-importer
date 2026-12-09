@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -193,9 +194,7 @@ func parseSeriesByMetadata(body []byte, m packs.Metric) ([]sample, time.Time, er
 		}
 		labels := make([]string, len(names))
 		for j, n := range names {
-			if s, ok := md[m.Labels[n]].(string); ok {
-				labels[j] = s
-			}
+			labels[j] = labelValue(md, n, m.Labels[n])
 		}
 		k := fmt.Sprint(labels)
 		if s, ok := sums[k]; ok {
@@ -211,6 +210,24 @@ func parseSeriesByMetadata(body []byte, m packs.Metric) ([]sample, time.Time, er
 	}
 	sort.Slice(out, func(a, b int) bool { return fmt.Sprint(out[a].labels) < fmt.Sprint(out[b].labels) })
 	return out, time.UnixMilli(latestMs), nil
+}
+
+// labelValue reads a label from one metadata entry, trying each candidate
+// field in turn. The application label reports usage the API could not
+// attribute (a missing field, or the API's own "Unknown" bucket) as "unknown",
+// so it is queryable instead of silently losing its label.
+func labelValue(md map[string]any, label, source string) string {
+	val := ""
+	for _, f := range packs.LabelFields(source) {
+		if s, ok := md[f].(string); ok && s != "" {
+			val = s
+			break
+		}
+	}
+	if label == "application" && (val == "" || strings.EqualFold(val, packs.UnknownValue)) {
+		return packs.UnknownValue
+	}
+	return val
 }
 
 func b2f(b bool) float64 {

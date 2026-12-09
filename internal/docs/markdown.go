@@ -31,7 +31,7 @@ func Bundle(ps []packs.Pack) string {
 	var b strings.Builder
 	b.WriteString("# LaunchDarkly metric catalog\n\n")
 	b.WriteString("Every metric this container serves, with its type, unit, labels, source API call and meaning. Generated from the pack definitions the exporter is running, so it matches `/metrics` exactly.\n\n")
-	b.WriteString("| Pack | Version | Status | Metrics | Estimated series (50 projects × 4 environments) |\n|---|---|---|---|---|\n")
+	b.WriteString("| Pack | Version | Status | Metrics | Estimated series (example account, see Cardinality) |\n|---|---|---|---|---|\n")
 	total := 0
 	for _, p := range c.Packs {
 		est := p.Cardinality.Estimate + p.Cardinality.Health
@@ -70,16 +70,24 @@ func writePack(b *strings.Builder, p PackDoc, level int) {
 
 	fmt.Fprintf(b, "%s Metrics\n\n", h)
 	fmt.Fprintf(b, "%s\n\n", gaugeSentence(p))
-	b.WriteString("| Metric | Unit | Source (LaunchDarkly API) | Meaning |\n|---|---|---|---|\n")
+	b.WriteString("| Metric | Unit | Labels | Source (LaunchDarkly API) | Meaning |\n|---|---|---|---|---|\n")
 	for _, m := range p.Metrics {
-		fmt.Fprintf(b, "| `%s` | %s | `%s %s` (`LD-API-Version: %s`) | %s |\n",
-			m.Name, m.Unit, m.Source.Method, m.Source.Path, m.Source.APIVersion, m.Meaning)
+		ls := make([]string, len(m.Labels))
+		for i, l := range m.Labels {
+			ls[i] = "`" + l + "`"
+		}
+		fmt.Fprintf(b, "| `%s` | %s | %s | `%s %s` (`LD-API-Version: %s`) | %s |\n",
+			m.Name, m.Unit, strings.Join(ls, ", "), m.Source.Method, m.Source.Path, m.Source.APIVersion, m.Meaning)
 	}
 	fmt.Fprintf(b, "\n%s\n\n", requestParams(p))
 
 	fmt.Fprintf(b, "%s Labels\n\n| Label | Value | Source |\n|---|---|---|\n", sub)
 	for _, l := range p.Labels {
-		fmt.Fprintf(b, "| `%s` | %s | `metadata[].%s` |\n", l.Name, l.Description, l.Source)
+		src := make([]string, len(l.Sources))
+		for i, f := range l.Sources {
+			src[i] = "`metadata[]." + f + "`"
+		}
+		fmt.Fprintf(b, "| `%s` | %s | %s |\n", l.Name, l.Description, strings.Join(src, " or "))
 	}
 	b.WriteString("\nNo other labels are added by the exporter. Your scraper adds its own, such as `job` and `instance`.\n\n")
 
@@ -118,19 +126,9 @@ func writeHealth(b *strings.Builder, hs []HealthDoc) {
 	}
 }
 
-// gaugeSentence says the type and labels once when every metric shares them.
+// gaugeSentence states the metric type. Labels are per metric, in the table.
 func gaugeSentence(p PackDoc) string {
-	first := strings.Join(p.Metrics[0].Labels, ",")
-	for _, m := range p.Metrics[1:] {
-		if strings.Join(m.Labels, ",") != first {
-			return "All metrics are **gauges**. Labels are listed under Labels below."
-		}
-	}
-	ls := make([]string, len(p.Metrics[0].Labels))
-	for i, l := range p.Metrics[0].Labels {
-		ls[i] = "`" + l + "`"
-	}
-	return fmt.Sprintf("All %s metrics are **gauges** with the labels %s.", p.Name, strings.Join(ls, " and "))
+	return fmt.Sprintf("All %s metrics are **gauges**.", p.Name)
 }
 
 func titleCase(s string) string {

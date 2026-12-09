@@ -14,15 +14,15 @@ Month-to-date LaunchDarkly usage, broken down by project and environment, so cus
 
 ## Metrics
 
-All usage metrics are **gauges** with the labels `project` and `environment`.
+All usage metrics are **gauges**.
 
-| Metric | Unit | Source (LaunchDarkly API) | Meaning |
-|---|---|---|---|
-| `launchdarkly_usage_service_connections` | service connections | `GET /api/v2/usage/service-connections` (`LD-API-Version: beta`) | Month-to-date service connections. Can be fractional because LaunchDarkly measures connections over time. |
-| `launchdarkly_usage_mau` | monthly active users | `GET /api/v2/usage/total-mau` (`LD-API-Version: beta`) | Month-to-date MAU across all context kinds, client and server side. |
-| `launchdarkly_usage_clientside_mau` | monthly active users | `GET /api/v2/usage/clientside-mau` (`LD-API-Version: beta`) | Month-to-date client-side MAU. |
-| `launchdarkly_usage_contexts` | contexts | `GET /api/v2/usage/total-contexts` (`LD-API-Version: beta`) | Month-to-date unique contexts, all kinds. |
-| `launchdarkly_usage_experimentation_keys` | experimentation keys | `GET /api/v2/usage/experimentation-keys` (`LD-API-Version: beta`) | Month-to-date experimentation keys. |
+| Metric | Unit | Labels | Source (LaunchDarkly API) | Meaning |
+|---|---|---|---|---|
+| `launchdarkly_usage_service_connections` | service connections | `project`, `environment` | `GET /api/v2/usage/service-connections` (`LD-API-Version: beta`) | Month-to-date service connections. Can be fractional because LaunchDarkly measures connections over time. |
+| `launchdarkly_usage_mau` | monthly active users | `project`, `environment` | `GET /api/v2/usage/total-mau` (`LD-API-Version: beta`) | Month-to-date MAU across all context kinds, client and server side. |
+| `launchdarkly_usage_clientside_mau` | monthly active users | `project`, `environment` | `GET /api/v2/usage/clientside-mau` (`LD-API-Version: beta`) | Month-to-date client-side MAU. |
+| `launchdarkly_usage_contexts` | contexts | `project`, `environment` | `GET /api/v2/usage/total-contexts` (`LD-API-Version: beta`) | Month-to-date unique contexts, all kinds. |
+| `launchdarkly_usage_experimentation_keys` | experimentation keys | `project`, `environment` | `GET /api/v2/usage/experimentation-keys` (`LD-API-Version: beta`) | Month-to-date experimentation keys. |
 
 Every request uses `aggregationType=month_to_date&granularity=daily&groupBy=projectId&groupBy=environmentId`, with `from` set to the start of the current UTC month and `to` set to now.
 

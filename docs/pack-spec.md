@@ -25,7 +25,8 @@ packs/<name>/
 
 ## Label rules
 
-- **Allowed labels: `project`, `environment`.** Nothing else, including flag key, context key, member, SDK version or team. **(enforced)**
+- **Allowed labels: `project`, `environment`, `application`.** Nothing else, including flag key, context key, member, SDK version or team. **(enforced)**
+- **`application`** is the application ID the SDK sends as `application.id` (the API's `sdkAppId`). It was added for the chargeback pack. Usage the API cannot attribute is labelled `unknown`, never dropped. Cardinality limit: a pack using it should stay under about 500 application series for an account with 100 applications, which means keeping combinations with `project` and `environment` to the ones a report needs.
 - Label values are LaunchDarkly **keys**, not display names, because keys stay stable when things are renamed.
 - **Team, cost center and business unit are owned by the customer.** They are joined at query time from the customer's own mapping (see `packs/usage/examples/recording-rules.yml`). Packs never ship that mapping.
 - If a later pack needs another dimension, such as SDK version for an SDK-currency pack, it must be added here first with a written cardinality limit.

@@ -1,0 +1,28 @@
+# HELP launchdarkly_chargeback_clientside_mau_by_application Month-to-date billed client-side monthly active users by application.
+# TYPE launchdarkly_chargeback_clientside_mau_by_application gauge
+launchdarkly_chargeback_clientside_mau_by_application{application="checkout-ios"} 450
+launchdarkly_chargeback_clientside_mau_by_application{application="checkout-web"} 1200
+launchdarkly_chargeback_clientside_mau_by_application{application="payments-web"} 320
+launchdarkly_chargeback_clientside_mau_by_application{application="unknown"} 100
+# HELP launchdarkly_chargeback_clientside_mau_by_application_environment Month-to-date billed client-side monthly active users by application, project and environment.
+# TYPE launchdarkly_chargeback_clientside_mau_by_application_environment gauge
+launchdarkly_chargeback_clientside_mau_by_application_environment{application="checkout-ios",environment="production",project="checkout"} 450
+launchdarkly_chargeback_clientside_mau_by_application_environment{application="checkout-web",environment="production",project="checkout"} 1200
+launchdarkly_chargeback_clientside_mau_by_application_environment{application="checkout-web",environment="staging",project="checkout"} 35
+launchdarkly_chargeback_clientside_mau_by_application_environment{application="payments-web",environment="production",project="payments"} 320
+launchdarkly_chargeback_clientside_mau_by_application_environment{application="unknown",environment="production",project="checkout"} 100
+# HELP launchdarkly_pack_fetch_success 1 if the last LaunchDarkly API fetch for this metric succeeded, else 0. Values from the last good fetch are still served on failure.
+# TYPE launchdarkly_pack_fetch_success gauge
+launchdarkly_pack_fetch_success{metric="launchdarkly_chargeback_clientside_mau_by_application",pack="chargeback"} 1
+launchdarkly_pack_fetch_success{metric="launchdarkly_chargeback_clientside_mau_by_application_environment",pack="chargeback"} 1
+# HELP launchdarkly_pack_fetch_timestamp_seconds Unix time of the last successful LaunchDarkly API fetch for this metric.
+# TYPE launchdarkly_pack_fetch_timestamp_seconds gauge
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_chargeback_clientside_mau_by_application",pack="chargeback"} 1792065600
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_chargeback_clientside_mau_by_application_environment",pack="chargeback"} 1792065600
+# HELP launchdarkly_pack_info Data pack loaded by the exporter. Value is always 1.
+# TYPE launchdarkly_pack_info gauge
+launchdarkly_pack_info{pack="chargeback",version="1.0.0"} 1
+# HELP launchdarkly_pack_sample_timestamp_seconds Unix time of the LaunchDarkly data point (the latest row returned) that the metric values come from.
+# TYPE launchdarkly_pack_sample_timestamp_seconds gauge
+launchdarkly_pack_sample_timestamp_seconds{metric="launchdarkly_chargeback_clientside_mau_by_application",pack="chargeback"} 1791936000
+launchdarkly_pack_sample_timestamp_seconds{metric="launchdarkly_chargeback_clientside_mau_by_application_environment",pack="chargeback"} 1791936000

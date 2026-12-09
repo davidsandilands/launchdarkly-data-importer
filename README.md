@@ -19,6 +19,7 @@ One small, stateless container calls the LaunchDarkly API and serves the results
 | Pack | Status | Contract |
 |---|---|---|
 | `usage` | v1 draft | [packs/usage/CONTRACT.md](packs/usage/CONTRACT.md) |
+| `chargeback` | v1 draft | [packs/chargeback/CONTRACT.md](packs/chargeback/CONTRACT.md) |
 
 Planned packs are listed in [catalog.md](catalog.md). The rules every pack follows are in [docs/pack-spec.md](docs/pack-spec.md).
 
@@ -51,7 +52,7 @@ LD_API_TOKEN=api-xxxx go run ./cmd/ld-pack-exporter
 |---|---|---|
 | `LD_API_TOKEN` / `LD_API_TOKEN_FILE` | (required) | Reader-scoped token. `_FILE` is for mounted secrets. |
 | `LD_BASE_URL` | `https://app.launchdarkly.com` | Set this for federal or EU instances. |
-| `PACKS` | `usage` | Comma-separated list. |
+| `PACKS` | `usage` | Comma-separated list, for example `usage,chargeback`. |
 | `CACHE_TTL` | `10m` | How long one API fetch is reused across scrapes. |
 | `PACK_DIR` | (built-in) | Load pack definitions from disk instead. |
 | `LISTEN_ADDR` | `:9712` | |

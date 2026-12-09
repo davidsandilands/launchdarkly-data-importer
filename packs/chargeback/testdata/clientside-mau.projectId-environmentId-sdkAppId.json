@@ -1,0 +1,85 @@
+{
+  "_links": {
+    "parent": {
+      "href": "/api/v2/usage",
+      "type": "application/json"
+    },
+    "self": {
+      "href": "/api/v2/usage/clientside-mau",
+      "type": "application/json"
+    }
+  },
+  "metadata": [
+    {
+      "environmentId": "env-checkout-production",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj-checkout",
+      "projectKey": "checkout",
+      "projectName": "Checkout",
+      "sdkAppId": "checkout-web"
+    },
+    {
+      "environmentId": "env-checkout-production",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj-checkout",
+      "projectKey": "checkout",
+      "projectName": "Checkout",
+      "sdkAppId": "checkout-ios"
+    },
+    {
+      "environmentId": "env-checkout-production",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj-checkout",
+      "projectKey": "checkout",
+      "projectName": "Checkout",
+      "sdkAppId": "Unknown"
+    },
+    {
+      "environmentId": "env-checkout-staging",
+      "environmentKey": "staging",
+      "environmentName": "Staging",
+      "projectId": "prj-checkout",
+      "projectKey": "checkout",
+      "projectName": "Checkout",
+      "sdkAppId": "checkout-web"
+    },
+    {
+      "environmentId": "env-payments-production",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj-payments",
+      "projectKey": "payments",
+      "projectName": "Payments",
+      "sdkAppId": "payments-web"
+    }
+  ],
+  "series": [
+    {
+      "time": 1791849600000,
+      "0": 1000,
+      "1": 400,
+      "2": 90,
+      "3": 30,
+      "4": 300
+    },
+    {
+      "time": 1791936000000,
+      "0": 1200,
+      "1": 450,
+      "2": 100,
+      "3": 35,
+      "4": 320
+    },
+    {
+      "time": 1791763200000,
+      "0": 900,
+      "1": 380,
+      "2": 80,
+      "3": 25,
+      "4": 280
+    }
+  ]
+}

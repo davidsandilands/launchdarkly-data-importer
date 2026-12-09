@@ -20,8 +20,11 @@ import (
 const (
 	exampleProjects     = 50
 	exampleEnvsPerProj  = 4
+	exampleApplications = 100 // applications with usage
+	exampleAppEnvs      = 3   // project environments each application is seen in
 	exampleProjectKey   = "checkout"
 	exampleEnvironment  = "production"
+	exampleApplication  = "checkout-web"
 	exampleSampleValue  = "12"
 	healthPerMetric     = 3 // success, fetch timestamp, sample timestamp
 	healthPerPack       = 1 // info
@@ -55,9 +58,9 @@ type ChangeDoc struct {
 }
 
 type LabelDoc struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Source      string `json:"source"` // field in the API response
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Sources     []string `json:"sources"` // fields in the API response, tried in order
 }
 
 type MetricDoc struct {
@@ -126,15 +129,16 @@ func buildPack(p packs.Pack) PackDoc {
 			Example: example(m),
 		})
 		for l, f := range m.Labels {
-			if !contains(sources[l], f) {
-				sources[l] = append(sources[l], f)
+			for _, field := range packs.LabelFields(f) {
+				if !contains(sources[l], field) {
+					sources[l] = append(sources[l], field)
+				}
 			}
 		}
 	}
 	for _, l := range packs.LabelOrder {
 		if fs, ok := sources[l]; ok {
-			sort.Strings(fs)
-			d.Labels = append(d.Labels, LabelDoc{Name: l, Description: packs.LabelDescriptions[l], Source: strings.Join(fs, ", ")})
+			d.Labels = append(d.Labels, LabelDoc{Name: l, Description: packs.LabelDescriptions[l], Sources: fs})
 		}
 	}
 	d.Cardinality = cardinality(p)
@@ -158,8 +162,11 @@ func example(m packs.Metric) string {
 	var pairs []string
 	for _, l := range m.LabelNames() {
 		v := exampleProjectKey
-		if l == "environment" {
+		switch l {
+		case "environment":
 			v = exampleEnvironment
+		case "application":
+			v = exampleApplication
 		}
 		pairs = append(pairs, fmt.Sprintf("%s=%q", l, v))
 	}
@@ -177,14 +184,19 @@ type scope struct {
 }
 
 func scopeOf(m packs.Metric) scope {
-	_, hasP := m.Labels["project"]
-	_, hasE := m.Labels["environment"]
+	_, p := m.Labels["project"]
+	_, e := m.Labels["environment"]
+	_, a := m.Labels["application"]
 	switch {
-	case hasP && hasE:
+	case a && p && e:
+		return scope{"(application, project, environment combinations with usage this month)", exampleApplications * exampleAppEnvs}
+	case a:
+		return scope{"(applications with usage this month)", exampleApplications}
+	case p && e:
 		return scope{"(project, environment pairs with usage this month)", exampleProjects * exampleEnvsPerProj}
-	case hasP:
+	case p:
 		return scope{"(projects with usage this month)", exampleProjects}
-	case hasE:
+	case e:
 		return scope{"(distinct environment keys with usage this month)", exampleEnvsPerProj}
 	}
 	return scope{"1", 1}
@@ -194,6 +206,7 @@ func cardinality(p packs.Pack) CardinalityDoc {
 	var order []string
 	counts := map[string]int{}
 	per := map[string]int{}
+	usesApp := false
 	for _, m := range p.Metrics {
 		s := scopeOf(m)
 		if _, ok := counts[s.text]; !ok {
@@ -201,6 +214,9 @@ func cardinality(p packs.Pack) CardinalityDoc {
 			per[s.text] = s.count
 		}
 		counts[s.text]++
+		if _, ok := m.Labels["application"]; ok {
+			usesApp = true
+		}
 	}
 	var terms []string
 	total := 0
@@ -213,10 +229,14 @@ func cardinality(p packs.Pack) CardinalityDoc {
 	w := max(len(lhs1), len(lhs2))
 	formula := fmt.Sprintf("%-*s ≈ %s\n%-*s = %d × %d + %d",
 		w, lhs1, strings.Join(terms, " + "), w, lhs2, len(p.Metrics), healthPerMetric, healthPerPack)
+	account := fmt.Sprintf("%d projects with %d environments each", exampleProjects, exampleEnvsPerProj)
+	if usesApp {
+		account += fmt.Sprintf(" and %d applications, each seen in %d project environments", exampleApplications, exampleAppEnvs)
+	}
 	return CardinalityDoc{
 		Formula: formula, Estimate: total, Health: health,
-		Example: fmt.Sprintf("For example, %d projects with %d environments each is about %s %s series plus %d health series. %s",
-			exampleProjects, exampleEnvsPerProj, thousands(total), p.Name, health, datadogCustomMetric),
+		Example: fmt.Sprintf("For example, %s is about %s %s series plus %d health series. %s",
+			account, thousands(total), p.Name, health, datadogCustomMetric),
 	}
 }
 
@@ -248,7 +268,12 @@ func requestParams(p PackDoc) string {
 		}
 	}
 	if !same {
-		return "Each metric's request parameters are in its **Source** column."
+		var b strings.Builder
+		b.WriteString("Request parameters differ by metric. Every request sends:\n\n")
+		for _, m := range p.Metrics {
+			fmt.Fprintf(&b, "- `%s`: `%s`, with %s.\n", m.Name, encodeQuery(m.Source.Query), windowText(m.Source.Window))
+		}
+		return strings.TrimRight(b.String(), "\n")
 	}
 	return fmt.Sprintf("Every request uses `%s`, with %s.", encodeQuery(first.Query), windowText(first.Window))
 }

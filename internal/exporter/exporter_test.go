@@ -28,6 +28,15 @@ var fixedNow = time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
 // and checks every request carries what the real API requires.
 func fakeLD(t *testing.T, testdata string, calls *atomic.Int32, fail *atomic.Bool) *httptest.Server {
 	t.Helper()
+	return fakeLDGrouped(t, testdata, calls, fail, false)
+}
+
+// fakeLDGrouped is fakeLD for packs that call one endpoint with different
+// groupBy values. With byGroup set, the fixture is
+// <endpoint>.<groupBy joined by "-">.json and groupBy is not pinned to
+// project and environment.
+func fakeLDGrouped(t *testing.T, testdata string, calls *atomic.Int32, fail *atomic.Bool, byGroup bool) *httptest.Server {
+	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		if fail != nil && fail.Load() {
@@ -44,10 +53,13 @@ func fakeLD(t *testing.T, testdata string, calls *atomic.Int32, fail *atomic.Boo
 		if q.Get("from") != "1790812800000" || q.Get("to") != "1792065600000" {
 			t.Errorf("%s: from=%s to=%s, want start of October to now", r.URL.Path, q.Get("from"), q.Get("to"))
 		}
-		if g := q["groupBy"]; len(g) != 2 || g[0] != "projectId" || g[1] != "environmentId" {
+		name := path.Base(r.URL.Path) + ".json"
+		if byGroup {
+			name = path.Base(r.URL.Path) + "." + strings.Join(q["groupBy"], "-") + ".json"
+		} else if g := q["groupBy"]; len(g) != 2 || g[0] != "projectId" || g[1] != "environmentId" {
 			t.Errorf("%s: groupBy = %v", r.URL.Path, g)
 		}
-		b, err := os.ReadFile(filepath.Join(testdata, path.Base(r.URL.Path)+".json"))
+		b, err := os.ReadFile(filepath.Join(testdata, name))
 		if err != nil {
 			http.NotFound(w, r)
 			return
@@ -59,7 +71,12 @@ func fakeLD(t *testing.T, testdata string, calls *atomic.Int32, fail *atomic.Boo
 
 func newTestExporter(t *testing.T, url string) *Exporter {
 	t.Helper()
-	ps, err := packs.Load("../../packs", []string{"usage"})
+	return newPackExporter(t, url, "usage")
+}
+
+func newPackExporter(t *testing.T, url, pack string) *Exporter {
+	t.Helper()
+	ps, err := packs.Load("../../packs", []string{pack})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,12 +165,18 @@ func TestParseSumsCollapsedLabels(t *testing.T) {
 // Everything the exporter serves must be documented, and everything
 // documented must be served. This is what keeps /docs honest.
 func TestServedMetricsMatchDocs(t *testing.T) {
-	var calls atomic.Int32
-	srv := fakeLD(t, "../../packs/usage/testdata", &calls, nil)
-	defer srv.Close()
-	e := newTestExporter(t, srv.URL)
+	for _, pack := range []string{"usage", "chargeback"} {
+		t.Run(pack, func(t *testing.T) { checkServedMatchesDocs(t, pack) })
+	}
+}
 
-	ps, err := packs.Load("../../packs", []string{"usage"})
+func checkServedMatchesDocs(t *testing.T, pack string) {
+	var calls atomic.Int32
+	srv := fakeLDGrouped(t, "../../packs/"+pack+"/testdata", &calls, nil, pack == "chargeback")
+	defer srv.Close()
+	e := newPackExporter(t, srv.URL, pack)
+
+	ps, err := packs.Load("../../packs", []string{pack})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,6 +244,47 @@ func TestServedMetricsMatchDocs(t *testing.T) {
 	for name := range documented {
 		if !served[name] {
 			t.Errorf("%s is documented but was not served", name)
+		}
+	}
+}
+
+func TestChargebackPackGolden(t *testing.T) {
+	var calls atomic.Int32
+	srv := fakeLDGrouped(t, "../../packs/chargeback/testdata", &calls, nil, true)
+	defer srv.Close()
+	e := newPackExporter(t, srv.URL, "chargeback")
+
+	want, err := os.Open("../../packs/chargeback/testdata/expected.prom")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer want.Close()
+	if err := testutil.CollectAndCompare(e, want); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Usage the API cannot attribute must stay queryable under application="unknown",
+// whether the API says "Unknown" or leaves the field out.
+func TestApplicationUnknownBuckets(t *testing.T) {
+	m := packs.Metric{Path: "/x", Labels: map[string]string{"application": "sdkAppId|applicationId"}}
+	body := []byte(`{"metadata":[{"sdkAppId":"Unknown"},{},{"applicationId":"web"},{"sdkAppId":"app"}],
+		"series":[{"time":1,"0":1,"1":2,"2":4,"3":8}]}`)
+	got, _, err := parseSeriesByMetadata(body, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals := map[string]float64{}
+	for _, s := range got {
+		vals[s.labels[0]] = s.value
+	}
+	want := map[string]float64{"unknown": 3, "web": 4, "app": 8}
+	if len(vals) != len(want) {
+		t.Fatalf("got %v, want %v", vals, want)
+	}
+	for k, v := range want {
+		if vals[k] != v {
+			t.Errorf("%s = %v, want %v (all: %v)", k, vals[k], v, vals)
 		}
 	}
 }

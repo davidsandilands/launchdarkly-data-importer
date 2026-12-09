@@ -25,17 +25,25 @@ const MetricPrefix = "launchdarkly_"
 
 // AllowedLabels is the full label vocabulary a pack metric may use.
 // Flag keys, context keys and member identities are never labels.
-var AllowedLabels = map[string]bool{"project": true, "environment": true}
+var AllowedLabels = map[string]bool{"project": true, "environment": true, "application": true}
 
 // LabelOrder is the order labels are documented in.
-var LabelOrder = []string{"project", "environment"}
+var LabelOrder = []string{"project", "environment", "application"}
 
 // LabelDescriptions says what each allowed label's value is. Generated docs
 // use these, so a label means the same thing in every pack.
 var LabelDescriptions = map[string]string{
 	"project":     "LaunchDarkly project **key** (for example `checkout`)",
 	"environment": "LaunchDarkly environment **key** (for example `production`)",
+	"application": "Application ID that the SDK sends as `application.id` (for example `checkout-web`), or `unknown` for usage from SDKs that do not send one",
 }
+
+// UnknownValue is the label value used when the API reports no application.
+const UnknownValue = "unknown"
+
+// LabelFields splits a label's source field into the candidate response fields
+// to try, in order. "sdkAppId|applicationId" means sdkAppId, else applicationId.
+func LabelFields(source string) []string { return strings.Split(source, "|") }
 
 // Statuses a pack may declare.
 var statuses = map[string]bool{"draft": true, "stable": true}
@@ -182,8 +190,10 @@ func (m Metric) validate() error {
 		if !AllowedLabels[l] {
 			return fmt.Errorf("label %q is not in the allowed set (project, environment)", l)
 		}
-		if field == "" {
-			return fmt.Errorf("label %q has no source field", l)
+		for _, f := range LabelFields(field) {
+			if f == "" {
+				return fmt.Errorf("label %q has an empty source field", l)
+			}
 		}
 	}
 	return nil
