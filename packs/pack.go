@@ -1,0 +1,173 @@
+// Package packs loads and validates data pack definitions.
+//
+// A pack maps LaunchDarkly REST API responses onto a versioned Prometheus
+// metric contract. The rules enforced here are the ones in docs/pack-spec.md.
+package packs
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+//go:embed */pack.yaml
+var embedded embed.FS
+
+const MetricPrefix = "launchdarkly_"
+
+// AllowedLabels is the full label vocabulary a pack metric may use.
+// Flag keys, context keys and member identities are never labels.
+var AllowedLabels = map[string]bool{"project": true, "environment": true}
+
+// ShapeSeriesByMetadata is the usage API shape: series is a list of rows keyed
+// by "time" plus one column per group ("0", "1", ...), and metadata[i]
+// describes column i.
+const ShapeSeriesByMetadata = "series_by_metadata"
+
+// WindowMonthToDate requests data from the start of the current UTC month.
+const WindowMonthToDate = "month_to_date"
+
+type Pack struct {
+	Name        string   `yaml:"name"`
+	Version     string   `yaml:"version"`
+	Description string   `yaml:"description"`
+	Metrics     []Metric `yaml:"metrics"`
+}
+
+type Metric struct {
+	Name       string              `yaml:"name"`
+	Help       string              `yaml:"help"`
+	Path       string              `yaml:"path"`
+	APIVersion string              `yaml:"apiVersion"`
+	Window     string              `yaml:"window"`
+	Query      map[string][]string `yaml:"query"`
+	Shape      string              `yaml:"shape"`
+	Labels     map[string]string   `yaml:"labels"`
+}
+
+// LabelNames returns the metric's label names in a stable order.
+func (m Metric) LabelNames() []string {
+	names := make([]string, 0, len(m.Labels))
+	for n := range m.Labels {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// From returns the start of the request window for the given time.
+func (m Metric) From(now time.Time) time.Time {
+	if m.Window == WindowMonthToDate {
+		now = now.UTC()
+		return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	}
+	d, _ := time.ParseDuration(m.Window) // validated on load
+	return now.Add(-d)
+}
+
+var (
+	nameRe    = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
+	versionRe = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+	apiVerRe  = regexp.MustCompile(`^(beta|\d{8})$`)
+)
+
+func (p Pack) Validate() error {
+	if !nameRe.MatchString(p.Name) {
+		return fmt.Errorf("pack name %q must match %s", p.Name, nameRe)
+	}
+	if !versionRe.MatchString(p.Version) {
+		return fmt.Errorf("pack %s: version %q must be semver MAJOR.MINOR.PATCH", p.Name, p.Version)
+	}
+	if len(p.Metrics) == 0 {
+		return fmt.Errorf("pack %s: no metrics", p.Name)
+	}
+	seen := map[string]bool{}
+	for _, m := range p.Metrics {
+		if err := m.validate(); err != nil {
+			return fmt.Errorf("pack %s: metric %s: %w", p.Name, m.Name, err)
+		}
+		if seen[m.Name] {
+			return fmt.Errorf("pack %s: duplicate metric %s", p.Name, m.Name)
+		}
+		seen[m.Name] = true
+	}
+	return nil
+}
+
+func (m Metric) validate() error {
+	switch {
+	case !strings.HasPrefix(m.Name, MetricPrefix) || !nameRe.MatchString(m.Name):
+		return fmt.Errorf("name must be snake_case and start with %q", MetricPrefix)
+	case strings.HasSuffix(m.Name, "_total"):
+		return fmt.Errorf("pack metrics are gauges; the _total suffix is reserved for counters")
+	case m.Help == "":
+		return fmt.Errorf("help is required")
+	case !strings.HasPrefix(m.Path, "/api/v2/"):
+		return fmt.Errorf("path must start with /api/v2/")
+	case !apiVerRe.MatchString(m.APIVersion):
+		return fmt.Errorf("apiVersion %q must be \"beta\" or a dated version like 20240415", m.APIVersion)
+	case m.Shape != ShapeSeriesByMetadata:
+		return fmt.Errorf("unsupported shape %q", m.Shape)
+	}
+	if m.Window != WindowMonthToDate {
+		if d, err := time.ParseDuration(m.Window); err != nil || d <= 0 {
+			return fmt.Errorf("window %q must be %q or a positive duration", m.Window, WindowMonthToDate)
+		}
+	}
+	for l, field := range m.Labels {
+		if !AllowedLabels[l] {
+			return fmt.Errorf("label %q is not in the allowed set (project, environment)", l)
+		}
+		if field == "" {
+			return fmt.Errorf("label %q has no source field", l)
+		}
+	}
+	return nil
+}
+
+// Load reads the named packs. If dir is empty the packs embedded in the binary
+// are used; otherwise dir/<name>/pack.yaml is read from disk.
+func Load(dir string, names []string) ([]Pack, error) {
+	var fsys fs.FS = embedded
+	if dir != "" {
+		fsys = os.DirFS(dir)
+	}
+	out := make([]Pack, 0, len(names))
+	for _, n := range names {
+		b, err := fs.ReadFile(fsys, filepath.ToSlash(filepath.Join(n, "pack.yaml")))
+		if err != nil {
+			return nil, fmt.Errorf("load pack %s: %w", n, err)
+		}
+		var p Pack
+		dec := yaml.NewDecoder(strings.NewReader(string(b)))
+		dec.KnownFields(true)
+		if err := dec.Decode(&p); err != nil {
+			return nil, fmt.Errorf("parse pack %s: %w", n, err)
+		}
+		if err := p.Validate(); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+// Embedded lists the pack names compiled into the binary.
+func Embedded() []string {
+	entries, _ := fs.ReadDir(embedded, ".")
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() {
+			names = append(names, e.Name())
+		}
+	}
+	return names
+}

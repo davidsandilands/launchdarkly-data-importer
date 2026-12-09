@@ -1,0 +1,13 @@
+# Datadog Agent: conf.d/openmetrics.d/conf.yaml
+# Every series is a Datadog custom metric. See README "Cost" for the series count.
+init_config:
+
+instances:
+  - openmetrics_endpoint: http://ld-pack-exporter:9712/metrics
+    namespace: ""            # keep the launchdarkly_ prefix as-is
+    metrics:
+      - launchdarkly_usage_.*
+      - launchdarkly_pack_fetch_success
+      - launchdarkly_pack_sample_timestamp_seconds
+    min_collection_interval: 300
+    timeout: 60

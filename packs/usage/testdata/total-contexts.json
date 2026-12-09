@@ -1,0 +1,47 @@
+{
+  "_links": {
+    "parent": {
+      "href": "/api/v2/usage",
+      "type": "application/json"
+    },
+    "self": {
+      "href": "/api/v2/usage/total-contexts",
+      "type": "application/json"
+    }
+  },
+  "metadata": [
+    {
+      "environmentId": "env0000000000000000000a1",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj0000000000000000000a",
+      "projectKey": "checkout",
+      "projectName": "Checkout"
+    },
+    {
+      "environmentId": "env0000000000000000000a2",
+      "environmentKey": "staging",
+      "environmentName": "Staging",
+      "projectId": "prj0000000000000000000a",
+      "projectKey": "checkout",
+      "projectName": "Checkout"
+    },
+    {
+      "environmentId": "env0000000000000000000b1",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj0000000000000000000b",
+      "projectKey": "payments",
+      "projectName": "Payments"
+    }
+  ],
+  "totalEvaluations": null,
+  "series": [
+    {
+      "time": 1791936000000,
+      "0": 70000,
+      "1": 300,
+      "2": 12000
+    }
+  ]
+}

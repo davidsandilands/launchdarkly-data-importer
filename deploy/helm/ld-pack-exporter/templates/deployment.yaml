@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ldpe.name" . }}
+  labels: {{- include "ldpe.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "ldpe.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "ldpe.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: exporter
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - {name: PACKS, value: {{ .Values.packs | quote }}}
+            - {name: CACHE_TTL, value: {{ .Values.cacheTTL | quote }}}
+            - {name: LD_BASE_URL, value: {{ .Values.baseURL | quote }}}
+            - {name: LD_API_TOKEN_FILE, value: /var/run/secrets/launchdarkly/token}
+          ports:
+            - {name: metrics, containerPort: 9712}
+          readinessProbe:
+            httpGet: {path: /healthz, port: metrics}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: token, mountPath: /var/run/secrets/launchdarkly, readOnly: true}
+      volumes:
+        - name: token
+          secret:
+            secretName: {{ .Values.tokenSecret.name }}
+            items: [{key: {{ .Values.tokenSecret.key }}, path: token}]

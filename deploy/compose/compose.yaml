@@ -1,0 +1,34 @@
+# Local trial stack: exporter + Prometheus + Grafana with the example dashboard.
+#   echo "api-xxxx" > secrets/ld_api_token   (reader token with usage read access)
+#   docker compose up --build
+services:
+  ld-pack-exporter:
+    build: ../..
+    environment:
+      LD_API_TOKEN_FILE: /run/secrets/ld_api_token
+      PACKS: usage
+    secrets: [ld_api_token]
+    ports: ["9712:9712"]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../packs/usage/examples/recording-rules.yml:/etc/prometheus/rules/usage.yml:ro
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./grafana-provisioning.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/packs.yml:ro
+      - ../../packs/usage/dashboards:/var/lib/grafana/dashboards/usage:ro
+    ports: ["3000:3000"]
+
+secrets:
+  ld_api_token:
+    file: ./secrets/ld_api_token

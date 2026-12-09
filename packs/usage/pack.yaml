@@ -1,0 +1,76 @@
+# Usage pack. The metric contract lives in CONTRACT.md; this file is the
+# machine-readable mapping from LaunchDarkly API responses to that contract.
+name: usage
+version: 1.0.0
+description: Month-to-date LaunchDarkly usage by project and environment, for adoption tracking and showback.
+
+metrics:
+  - name: launchdarkly_usage_service_connections
+    help: Month-to-date service connections reported by the LaunchDarkly usage API, by project and environment.
+    path: /api/v2/usage/service-connections
+    apiVersion: beta
+    window: month_to_date
+    query:
+      groupBy: [projectId, environmentId]
+      aggregationType: [month_to_date]
+      granularity: [daily]
+    shape: series_by_metadata
+    labels:
+      project: projectKey
+      environment: environmentKey
+
+  - name: launchdarkly_usage_mau
+    help: Month-to-date monthly active users (all context kinds, client and server side), by project and environment.
+    path: /api/v2/usage/total-mau
+    apiVersion: beta
+    window: month_to_date
+    query:
+      groupBy: [projectId, environmentId]
+      aggregationType: [month_to_date]
+      granularity: [daily]
+    shape: series_by_metadata
+    labels:
+      project: projectKey
+      environment: environmentKey
+
+  - name: launchdarkly_usage_clientside_mau
+    help: Month-to-date client-side monthly active users, by project and environment.
+    path: /api/v2/usage/clientside-mau
+    apiVersion: beta
+    window: month_to_date
+    query:
+      groupBy: [projectId, environmentId]
+      aggregationType: [month_to_date]
+      granularity: [daily]
+    shape: series_by_metadata
+    labels:
+      project: projectKey
+      environment: environmentKey
+
+  - name: launchdarkly_usage_contexts
+    help: Month-to-date unique contexts (all kinds), by project and environment.
+    path: /api/v2/usage/total-contexts
+    apiVersion: beta
+    window: month_to_date
+    query:
+      groupBy: [projectId, environmentId]
+      aggregationType: [month_to_date]
+      granularity: [daily]
+    shape: series_by_metadata
+    labels:
+      project: projectKey
+      environment: environmentKey
+
+  - name: launchdarkly_usage_experimentation_keys
+    help: Month-to-date experimentation keys, by project and environment.
+    path: /api/v2/usage/experimentation-keys
+    apiVersion: beta
+    window: month_to_date
+    query:
+      groupBy: [projectId, environmentId]
+      aggregationType: [month_to_date]
+      granularity: [daily]
+    shape: series_by_metadata
+    labels:
+      project: projectKey
+      environment: environmentKey

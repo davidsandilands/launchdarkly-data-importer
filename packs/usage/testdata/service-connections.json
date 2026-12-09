@@ -1,0 +1,58 @@
+{
+  "_links": {
+    "parent": {
+      "href": "/api/v2/usage",
+      "type": "application/json"
+    },
+    "self": {
+      "href": "/api/v2/usage/service-connections",
+      "type": "application/json"
+    }
+  },
+  "metadata": [
+    {
+      "environmentId": "env0000000000000000000a1",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj0000000000000000000a",
+      "projectKey": "checkout",
+      "projectName": "Checkout"
+    },
+    {
+      "environmentId": "env0000000000000000000a2",
+      "environmentKey": "staging",
+      "environmentName": "Staging",
+      "projectId": "prj0000000000000000000a",
+      "projectKey": "checkout",
+      "projectName": "Checkout"
+    },
+    {
+      "environmentId": "env0000000000000000000b1",
+      "environmentKey": "production",
+      "environmentName": "Production",
+      "projectId": "prj0000000000000000000b",
+      "projectKey": "payments",
+      "projectName": "Payments"
+    }
+  ],
+  "series": [
+    {
+      "time": 1791849600000,
+      "0": 11.5,
+      "1": 0.25,
+      "2": 3.0
+    },
+    {
+      "time": 1791936000000,
+      "0": 12.0,
+      "1": 0.5,
+      "2": 3.25
+    },
+    {
+      "time": 1791763200000,
+      "0": 11.0,
+      "1": 0.25,
+      "2": 2.75
+    }
+  ]
+}

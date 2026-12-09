@@ -1,0 +1,30 @@
+image:
+  repository: ld-pack-exporter
+  tag: ""            # defaults to .Chart.AppVersion
+  pullPolicy: IfNotPresent
+
+packs: usage
+cacheTTL: 10m
+# Set for federal or EU instances.
+baseURL: https://app.launchdarkly.com
+
+# Existing Secret holding a reader-scoped LaunchDarkly API token.
+# kubectl create secret generic ld-api-token --from-literal=token=api-xxxx
+tokenSecret:
+  name: ld-api-token
+  key: token
+
+service:
+  port: 9712
+  # Adds prometheus.io/* annotations for annotation-based discovery.
+  annotations: true
+
+# Creates a prometheus-operator ServiceMonitor.
+serviceMonitor:
+  enabled: false
+  interval: 5m
+  scrapeTimeout: 60s
+
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 64Mi}

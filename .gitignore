@@ -1,0 +1,4 @@
+/ld-pack-exporter
+/dist/
+.env
+deploy/compose/secrets/

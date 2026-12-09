@@ -1,0 +1,7 @@
+# Add to scrape_configs. Data changes at most a few times a day; 5m is plenty.
+# scrape_timeout is high because a cold cache makes one API call per metric.
+- job_name: launchdarkly
+  scrape_interval: 5m
+  scrape_timeout: 60s
+  static_configs:
+    - targets: ["ld-pack-exporter:9712"]

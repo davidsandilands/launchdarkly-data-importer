@@ -1,0 +1,32 @@
+# Example customer-owned inputs for showback. Replace with your own values.
+# These are plain Prometheus recording rules so they live in your config,
+# version control and review process, not in LaunchDarkly or the exporter.
+groups:
+  - name: launchdarkly-showback-inputs
+    interval: 5m
+    rules:
+      # Project-to-team mapping. One rule per LaunchDarkly project key.
+      - record: launchdarkly_project_owner_info
+        expr: vector(1)
+        labels: {project: checkout, team: commerce}
+      - record: launchdarkly_project_owner_info
+        expr: vector(1)
+        labels: {project: payments, team: fintech}
+
+      # Your internal rate per unit. Not LaunchDarkly pricing.
+      - record: showback_rate_per_service_connection
+        expr: vector(10)
+      - record: showback_rate_per_mau
+        expr: vector(0.01)
+
+  - name: launchdarkly-showback
+    interval: 5m
+    rules:
+      - record: team:launchdarkly_usage_service_connections:sum
+        expr: |
+          sum by (team) (
+            launchdarkly_usage_service_connections
+            * on (project) group_left (team) launchdarkly_project_owner_info
+          )
+      - record: team:launchdarkly_showback_service_connections:cost
+        expr: team:launchdarkly_usage_service_connections:sum * scalar(showback_rate_per_service_connection)

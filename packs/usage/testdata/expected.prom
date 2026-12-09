@@ -1,0 +1,41 @@
+# HELP launchdarkly_pack_fetch_success 1 if the last LaunchDarkly API fetch for this metric succeeded, else 0. Values from the last good fetch are still served on failure.
+# TYPE launchdarkly_pack_fetch_success gauge
+launchdarkly_pack_fetch_success{metric="launchdarkly_usage_clientside_mau",pack="usage"} 1
+launchdarkly_pack_fetch_success{metric="launchdarkly_usage_contexts",pack="usage"} 1
+launchdarkly_pack_fetch_success{metric="launchdarkly_usage_experimentation_keys",pack="usage"} 1
+launchdarkly_pack_fetch_success{metric="launchdarkly_usage_mau",pack="usage"} 1
+launchdarkly_pack_fetch_success{metric="launchdarkly_usage_service_connections",pack="usage"} 1
+# HELP launchdarkly_pack_fetch_timestamp_seconds Unix time of the last successful LaunchDarkly API fetch for this metric.
+# TYPE launchdarkly_pack_fetch_timestamp_seconds gauge
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_usage_clientside_mau",pack="usage"} 1792065600
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_usage_contexts",pack="usage"} 1792065600
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_usage_experimentation_keys",pack="usage"} 1792065600
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_usage_mau",pack="usage"} 1792065600
+launchdarkly_pack_fetch_timestamp_seconds{metric="launchdarkly_usage_service_connections",pack="usage"} 1792065600
+# HELP launchdarkly_pack_info Data pack loaded by the exporter. Value is always 1.
+# TYPE launchdarkly_pack_info gauge
+launchdarkly_pack_info{pack="usage",version="1.0.0"} 1
+# HELP launchdarkly_pack_sample_timestamp_seconds Unix time of the LaunchDarkly data point (the latest row returned) that the metric values come from.
+# TYPE launchdarkly_pack_sample_timestamp_seconds gauge
+launchdarkly_pack_sample_timestamp_seconds{metric="launchdarkly_usage_clientside_mau",pack="usage"} 1791936000
+launchdarkly_pack_sample_timestamp_seconds{metric="launchdarkly_usage_contexts",pack="usage"} 1791936000
+launchdarkly_pack_sample_timestamp_seconds{metric="launchdarkly_usage_mau",pack="usage"} 1791936000
+launchdarkly_pack_sample_timestamp_seconds{metric="launchdarkly_usage_service_connections",pack="usage"} 1791936000
+# HELP launchdarkly_usage_clientside_mau Month-to-date client-side monthly active users, by project and environment.
+# TYPE launchdarkly_usage_clientside_mau gauge
+launchdarkly_usage_clientside_mau{environment="production",project="checkout"} 31000
+# HELP launchdarkly_usage_contexts Month-to-date unique contexts (all kinds), by project and environment.
+# TYPE launchdarkly_usage_contexts gauge
+launchdarkly_usage_contexts{environment="production",project="checkout"} 70000
+launchdarkly_usage_contexts{environment="production",project="payments"} 12000
+launchdarkly_usage_contexts{environment="staging",project="checkout"} 300
+# HELP launchdarkly_usage_mau Month-to-date monthly active users (all context kinds, client and server side), by project and environment.
+# TYPE launchdarkly_usage_mau gauge
+launchdarkly_usage_mau{environment="production",project="checkout"} 51234
+launchdarkly_usage_mau{environment="production",project="payments"} 9500
+launchdarkly_usage_mau{environment="staging",project="checkout"} 130
+# HELP launchdarkly_usage_service_connections Month-to-date service connections reported by the LaunchDarkly usage API, by project and environment.
+# TYPE launchdarkly_usage_service_connections gauge
+launchdarkly_usage_service_connections{environment="production",project="checkout"} 12
+launchdarkly_usage_service_connections{environment="production",project="payments"} 3.25
+launchdarkly_usage_service_connections{environment="staging",project="checkout"} 0.5

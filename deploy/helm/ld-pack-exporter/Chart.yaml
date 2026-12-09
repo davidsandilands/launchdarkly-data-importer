@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ld-pack-exporter
+description: Serves LaunchDarkly data packs (usage and adoption metrics) in Prometheus format.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

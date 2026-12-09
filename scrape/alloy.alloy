@@ -1,0 +1,14 @@
+// Grafana Alloy: scrape the exporter and forward to your remote_write target.
+prometheus.scrape "launchdarkly" {
+  targets         = [{"__address__" = "ld-pack-exporter:9712"}]
+  scrape_interval = "5m"
+  scrape_timeout  = "60s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// Replace with your existing remote_write component if you have one.
+prometheus.remote_write "default" {
+  endpoint {
+    url = env("REMOTE_WRITE_URL")
+  }
+}

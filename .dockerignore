@@ -1,0 +1,5 @@
+.git
+deploy
+scrape
+docs
+**/*.md
