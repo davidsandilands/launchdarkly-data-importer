@@ -19,11 +19,13 @@ func TestEmbeddedPacksValidate(t *testing.T) {
 
 func TestValidateRejects(t *testing.T) {
 	base := func() Pack {
-		return Pack{Name: "x", Version: "1.0.0", Metrics: []Metric{{
-			Name: "launchdarkly_x", Help: "h", Path: "/api/v2/usage/x", APIVersion: "beta",
-			Window: WindowMonthToDate, Shape: ShapeSeriesByMetadata,
-			Labels: map[string]string{"project": "projectKey"},
-		}}}
+		return Pack{Name: "x", Version: "1.0.0", Status: "draft", Description: "d", Purpose: "p",
+			Semantics: []string{"s"}, RequiredAccess: "a", Changes: []Change{{Version: "1.0.0", Change: "first"}},
+			Metrics: []Metric{{
+				Name: "launchdarkly_x", Help: "h", Unit: "things", Meaning: "m", Path: "/api/v2/usage/x", APIVersion: "beta",
+				Window: WindowMonthToDate, Shape: ShapeSeriesByMetadata,
+				Labels: map[string]string{"project": "projectKey"},
+			}}}
 	}
 	cases := map[string]func(*Pack){
 		"prefix":       func(p *Pack) { p.Metrics[0].Name = "ld_x" },
@@ -34,6 +36,13 @@ func TestValidateRejects(t *testing.T) {
 		"version":      func(p *Pack) { p.Version = "1" },
 		"window":       func(p *Pack) { p.Metrics[0].Window = "yesterday" },
 		"shape":        func(p *Pack) { p.Metrics[0].Shape = "items" },
+		"no unit":      func(p *Pack) { p.Metrics[0].Unit = "" },
+		"no meaning":   func(p *Pack) { p.Metrics[0].Meaning = "" },
+		"no purpose":   func(p *Pack) { p.Purpose = "" },
+		"no semantics": func(p *Pack) { p.Semantics = nil },
+		"no access":    func(p *Pack) { p.RequiredAccess = "" },
+		"bad status":   func(p *Pack) { p.Status = "beta" },
+		"no change":    func(p *Pack) { p.Changes = nil },
 		"duplicate":    func(p *Pack) { p.Metrics = append(p.Metrics, p.Metrics[0]) },
 	}
 	if err := base().Validate(); err != nil {

@@ -1,12 +1,67 @@
-# Usage pack. The metric contract lives in CONTRACT.md; this file is the
-# machine-readable mapping from LaunchDarkly API responses to that contract.
+# Usage pack. This file is the single source of truth for the pack: the
+# mapping from LaunchDarkly API responses to metrics, and every word of the
+# generated documentation (CONTRACT.md, /docs, /metrics.json).
+# After editing, run `make docs` to regenerate CONTRACT.md. `make test` fails
+# if it is stale.
 name: usage
 version: 1.0.0
+status: draft
 description: Month-to-date LaunchDarkly usage by project and environment, for adoption tracking and showback.
+
+purpose: >-
+  Month-to-date LaunchDarkly usage, broken down by project and environment,
+  so customers can track adoption and estimate showback in the metrics tools
+  they already run.
+
+notice: >-
+  **This is showback, not billing.** The figures come from the LaunchDarkly
+  usage API, which is the data behind the usage pages in the LaunchDarkly UI.
+  Your contract terms, true-ups and invoice are the source of truth.
+
+semantics:
+  - >-
+    **Values are stamped at scrape time.** LaunchDarkly returns one row per
+    day. The exporter serves the latest row's value, and your backend records
+    it with the scrape timestamp, not the day it belongs to. Use
+    `launchdarkly_pack_sample_timestamp_seconds` to see which day you are
+    looking at.
+  - >-
+    **Month-to-date, reset at 00:00 UTC on the 1st.** Every value falls back
+    to zero, or disappears, at the start of each month. Do not use `rate()` or
+    `increase()` on these metrics. For a month's final value, take the last
+    sample before the reset.
+  - >-
+    **Absent means no usage recorded.** If a project or environment had no
+    usage this month, the API returns no row for it, so the series is absent
+    rather than 0. Early on the 1st of the month every usage series can be
+    absent.
+  - >-
+    **Lag.** LaunchDarkly usage data can trail real time by up to about a day.
+  - >-
+    **Freshness.** API responses are cached for `CACHE_TTL` (default 10
+    minutes), so scraping more often than that only returns the same values.
+  - >-
+    **No history.** Your charts start when the exporter is first scraped.
+    LaunchDarkly keeps usage history, but this pack does not backfill it.
+  - >-
+    **Keys, not names.** If a project or environment is renamed, its key, and
+    so its label, stays the same. If its key changes, it becomes a new series.
+
+requiredAccess: >-
+  The pack needs a LaunchDarkly API access token that can read account usage.
+  Use a **service token** with a custom role limited to reading usage. Store
+  it as a secret and rotate it on your normal schedule. The exporter only
+  sends GET requests.
+
+changes:
+  - version: 1.0.0
+    change: First contract.
 
 metrics:
   - name: launchdarkly_usage_service_connections
     help: Month-to-date service connections reported by the LaunchDarkly usage API, by project and environment.
+    unit: service connections
+    meaning: Month-to-date service connections. Can be fractional because LaunchDarkly measures connections over time.
     path: /api/v2/usage/service-connections
     apiVersion: beta
     window: month_to_date
@@ -21,6 +76,8 @@ metrics:
 
   - name: launchdarkly_usage_mau
     help: Month-to-date monthly active users (all context kinds, client and server side), by project and environment.
+    unit: monthly active users
+    meaning: Month-to-date MAU across all context kinds, client and server side.
     path: /api/v2/usage/total-mau
     apiVersion: beta
     window: month_to_date
@@ -35,6 +92,8 @@ metrics:
 
   - name: launchdarkly_usage_clientside_mau
     help: Month-to-date client-side monthly active users, by project and environment.
+    unit: monthly active users
+    meaning: Month-to-date client-side MAU.
     path: /api/v2/usage/clientside-mau
     apiVersion: beta
     window: month_to_date
@@ -49,6 +108,8 @@ metrics:
 
   - name: launchdarkly_usage_contexts
     help: Month-to-date unique contexts (all kinds), by project and environment.
+    unit: contexts
+    meaning: Month-to-date unique contexts, all kinds.
     path: /api/v2/usage/total-contexts
     apiVersion: beta
     window: month_to_date
@@ -63,6 +124,8 @@ metrics:
 
   - name: launchdarkly_usage_experimentation_keys
     help: Month-to-date experimentation keys, by project and environment.
+    unit: experimentation keys
+    meaning: Month-to-date experimentation keys.
     path: /api/v2/usage/experimentation-keys
     apiVersion: beta
     window: month_to_date

@@ -1,10 +1,14 @@
 VERSION ?= dev
 
-.PHONY: test build image run
+.PHONY: test build image run docs
 
 test:
 	go vet ./...
 	go test ./...
+
+# Regenerate each pack's CONTRACT.md from its pack.yaml.
+docs:
+	UPDATE_DOCS=1 go test ./internal/docs -run TestContractIsCurrent
 
 build:
 	CGO_ENABLED=0 go build -ldflags "-X main.version=$(VERSION)" -o ld-pack-exporter ./cmd/ld-pack-exporter

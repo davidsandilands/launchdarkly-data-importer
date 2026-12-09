@@ -14,6 +14,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"ld-data-packs/internal/docs"
 	"ld-data-packs/internal/exporter"
 	"ld-data-packs/internal/ldapi"
 	"ld-data-packs/packs"
@@ -30,6 +31,9 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
+	if len(os.Args) > 1 && os.Args[1] == "docs" {
+		return runDocs(os.Args[2:])
+	}
 	var (
 		listen  = flag.String("listen", env("LISTEN_ADDR", ":9712"), "address to serve /metrics on")
 		baseURL = flag.String("base-url", env("LD_BASE_URL", "https://app.launchdarkly.com"), "LaunchDarkly API base URL (use your federal or EU instance URL if applicable)")
@@ -54,11 +58,67 @@ func run(log *slog.Logger) error {
 
 	mux := http.NewServeMux()
 	mux.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelError)}))
+	catalog := docs.Build(ps)
+	catalogJSON, err := catalog.JSON()
+	if err != nil {
+		return err
+	}
+	catalogMD := docs.Bundle(ps)
+	mux.HandleFunc("/docs", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		fmt.Fprint(w, catalogMD)
+	})
+	mux.HandleFunc("/metrics.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(catalogJSON)
+	})
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 
 	log.Info("listening", "addr", *listen, "packs", *names, "version", version)
 	srv := &http.Server{Addr: *listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	return srv.ListenAndServe()
+}
+
+// runDocs prints the metric documentation for the selected packs. It needs no
+// token and makes no network calls, so `docker run <image> docs` works anywhere.
+func runDocs(args []string) error {
+	fs := flag.NewFlagSet("docs", flag.ContinueOnError)
+	var (
+		names   = fs.String("packs", env("PACKS", "usage"), "comma-separated packs to document")
+		packDir = fs.String("pack-dir", env("PACK_DIR", ""), "load packs from this directory instead of the built-in copies")
+		format  = fs.String("format", "catalog", "catalog (markdown for everything served), contract (one pack's CONTRACT.md) or json")
+		out     = fs.String("o", "", "write to this file instead of stdout")
+	)
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	ps, err := packs.Load(*packDir, strings.Split(*names, ","))
+	if err != nil {
+		return err
+	}
+	var text string
+	switch *format {
+	case "catalog":
+		text = docs.Bundle(ps)
+	case "contract":
+		if len(ps) != 1 {
+			return errors.New("-format contract documents one pack; pass -packs <name>")
+		}
+		text = docs.Contract(ps[0])
+	case "json":
+		b, err := docs.Build(ps).JSON()
+		if err != nil {
+			return err
+		}
+		text = string(b) + "\n"
+	default:
+		return fmt.Errorf("unknown format %q", *format)
+	}
+	if *out != "" {
+		return os.WriteFile(*out, []byte(text), 0o644)
+	}
+	_, err = fmt.Fprint(os.Stdout, text)
+	return err
 }
 
 // readToken takes LD_API_TOKEN, or the contents of LD_API_TOKEN_FILE for

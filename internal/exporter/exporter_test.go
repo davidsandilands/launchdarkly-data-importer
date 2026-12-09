@@ -13,8 +13,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	dto "github.com/prometheus/client_model/go"
 
+	"ld-data-packs/internal/docs"
 	"ld-data-packs/internal/ldapi"
 	"ld-data-packs/packs"
 )
@@ -139,5 +142,85 @@ func TestParseSumsCollapsedLabels(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].value != 3 || got[0].labels[0] != "a" {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+// Everything the exporter serves must be documented, and everything
+// documented must be served. This is what keeps /docs honest.
+func TestServedMetricsMatchDocs(t *testing.T) {
+	var calls atomic.Int32
+	srv := fakeLD(t, "../../packs/usage/testdata", &calls, nil)
+	defer srv.Close()
+	e := newTestExporter(t, srv.URL)
+
+	ps, err := packs.Load("../../packs", []string{"usage"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	type doc struct {
+		help   string
+		labels []string
+	}
+	documented := map[string]doc{}
+	cat := docs.Build(ps)
+	for _, p := range cat.Packs {
+		for _, m := range p.Metrics {
+			documented[m.Name] = doc{m.Help, m.Labels}
+		}
+	}
+	for _, h := range cat.Health {
+		documented[h.Name] = doc{h.Help, h.Labels}
+	}
+
+	reg := prometheus.NewRegistry()
+	reg.MustRegister(e)
+	families, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := map[string]bool{}
+	for _, mf := range families {
+		// A metric with no usage has no series (absent means no usage), but the
+		// exporter still reports that it fetched it.
+		if mf.GetName() == "launchdarkly_pack_fetch_success" {
+			for _, m := range mf.Metric {
+				for _, l := range m.Label {
+					if l.GetName() == "metric" {
+						served[l.GetValue()] = true
+					}
+				}
+			}
+		}
+		d, ok := documented[mf.GetName()]
+		if !ok {
+			t.Errorf("%s is served but not documented", mf.GetName())
+			continue
+		}
+		served[mf.GetName()] = true
+		if mf.GetType() != dto.MetricType_GAUGE {
+			t.Errorf("%s: type %v, docs say gauge", mf.GetName(), mf.GetType())
+		}
+		if mf.GetHelp() != d.help {
+			t.Errorf("%s: help %q differs from docs %q", mf.GetName(), mf.GetHelp(), d.help)
+		}
+		want := map[string]bool{}
+		for _, l := range d.labels {
+			want[l] = true
+		}
+		for _, m := range mf.Metric {
+			if len(m.Label) != len(want) {
+				t.Errorf("%s: %d labels served, %d documented", mf.GetName(), len(m.Label), len(want))
+			}
+			for _, l := range m.Label {
+				if !want[l.GetName()] {
+					t.Errorf("%s: label %q is served but not documented", mf.GetName(), l.GetName())
+				}
+			}
+		}
+	}
+	for name := range documented {
+		if !served[name] {
+			t.Errorf("%s is documented but was not served", name)
+		}
 	}
 }

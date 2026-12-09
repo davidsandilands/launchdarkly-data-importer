@@ -56,6 +56,19 @@ LD_API_TOKEN=api-xxxx go run ./cmd/ld-pack-exporter
 | `PACK_DIR` | (built-in) | Load pack definitions from disk instead. |
 | `LISTEN_ADDR` | `:9712` | |
 
+## Documented metrics
+
+Every metric is documented from the same file that defines it, so the docs match what the container serves.
+
+```sh
+docker run --rm ld-pack-exporter docs             # catalog of every metric the image serves
+docker run --rm ld-pack-exporter docs -format json
+```
+
+A running container serves the same at `http://localhost:9712/docs` (Markdown) and `http://localhost:9712/metrics.json`. For each metric the docs give its type, unit, labels, source API call, meaning, example output and series estimate, plus the semantics to read before building on it (resets, lag, what absent means).
+
+Each pack's `CONTRACT.md` is generated from its `pack.yaml`. After editing a pack, run `make docs`. `make test` fails if `CONTRACT.md` is stale, and also fails if the exporter serves a metric, label or help text that the docs do not describe.
+
 ## Showback
 
 The usage pack gives raw usage by project and environment. Two things stay with you:

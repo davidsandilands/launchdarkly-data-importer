@@ -25,18 +25,23 @@ import (
 // failed. Successful fetches are cached for the configured TTL.
 const failureBackoff = time.Minute
 
+// Health descriptors come from packs.HealthMetrics, which the generated docs
+// also read.
 var (
-	packInfoDesc = prometheus.NewDesc("launchdarkly_pack_info",
-		"Data pack loaded by the exporter. Value is always 1.", []string{"pack", "version"}, nil)
-	successDesc = prometheus.NewDesc("launchdarkly_pack_fetch_success",
-		"1 if the last LaunchDarkly API fetch for this metric succeeded, else 0. Values from the last good fetch are still served on failure.",
-		[]string{"pack", "metric"}, nil)
-	fetchTimeDesc = prometheus.NewDesc("launchdarkly_pack_fetch_timestamp_seconds",
-		"Unix time of the last successful LaunchDarkly API fetch for this metric.", []string{"pack", "metric"}, nil)
-	sampleTimeDesc = prometheus.NewDesc("launchdarkly_pack_sample_timestamp_seconds",
-		"Unix time of the LaunchDarkly data point (the latest row returned) that the metric values come from.",
-		[]string{"pack", "metric"}, nil)
+	packInfoDesc   = healthDesc("launchdarkly_pack_info")
+	successDesc    = healthDesc("launchdarkly_pack_fetch_success")
+	fetchTimeDesc  = healthDesc("launchdarkly_pack_fetch_timestamp_seconds")
+	sampleTimeDesc = healthDesc("launchdarkly_pack_sample_timestamp_seconds")
 )
+
+func healthDesc(name string) *prometheus.Desc {
+	for _, h := range packs.HealthMetrics {
+		if h.Name == name {
+			return prometheus.NewDesc(h.Name, h.Help, h.Labels, nil)
+		}
+	}
+	panic("unknown health metric " + name)
+}
 
 type Exporter struct {
 	client *ldapi.Client

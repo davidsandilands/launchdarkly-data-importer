@@ -27,6 +27,19 @@ const MetricPrefix = "launchdarkly_"
 // Flag keys, context keys and member identities are never labels.
 var AllowedLabels = map[string]bool{"project": true, "environment": true}
 
+// LabelOrder is the order labels are documented in.
+var LabelOrder = []string{"project", "environment"}
+
+// LabelDescriptions says what each allowed label's value is. Generated docs
+// use these, so a label means the same thing in every pack.
+var LabelDescriptions = map[string]string{
+	"project":     "LaunchDarkly project **key** (for example `checkout`)",
+	"environment": "LaunchDarkly environment **key** (for example `production`)",
+}
+
+// Statuses a pack may declare.
+var statuses = map[string]bool{"draft": true, "stable": true}
+
 // ShapeSeriesByMetadata is the usage API shape: series is a list of rows keyed
 // by "time" plus one column per group ("0", "1", ...), and metadata[i]
 // describes column i.
@@ -35,16 +48,32 @@ const ShapeSeriesByMetadata = "series_by_metadata"
 // WindowMonthToDate requests data from the start of the current UTC month.
 const WindowMonthToDate = "month_to_date"
 
+// Pack is one data pack. Everything the generated metric documentation says
+// comes from these fields, so the docs cannot drift from the definition.
 type Pack struct {
-	Name        string   `yaml:"name"`
-	Version     string   `yaml:"version"`
-	Description string   `yaml:"description"`
-	Metrics     []Metric `yaml:"metrics"`
+	Name           string   `yaml:"name"`
+	Version        string   `yaml:"version"`
+	Status         string   `yaml:"status"`
+	Description    string   `yaml:"description"`
+	Purpose        string   `yaml:"purpose"`        // what the pack is for, one paragraph
+	Notice         string   `yaml:"notice"`         // optional caveat shown under the purpose (markdown)
+	Semantics      []string `yaml:"semantics"`      // how to read the values (markdown, one item each)
+	RequiredAccess string   `yaml:"requiredAccess"` // token and role guidance (markdown)
+	Changes        []Change `yaml:"changes"`
+	Metrics        []Metric `yaml:"metrics"`
+}
+
+// Change is one row of a pack's version history.
+type Change struct {
+	Version string `yaml:"version"`
+	Change  string `yaml:"change"`
 }
 
 type Metric struct {
 	Name       string              `yaml:"name"`
-	Help       string              `yaml:"help"`
+	Help       string              `yaml:"help"`    // short; becomes # HELP
+	Unit       string              `yaml:"unit"`    // what one unit of the value is, for example "contexts"
+	Meaning    string              `yaml:"meaning"` // full explanation for the docs
 	Path       string              `yaml:"path"`
 	APIVersion string              `yaml:"apiVersion"`
 	Window     string              `yaml:"window"`
@@ -86,6 +115,29 @@ func (p Pack) Validate() error {
 	if !versionRe.MatchString(p.Version) {
 		return fmt.Errorf("pack %s: version %q must be semver MAJOR.MINOR.PATCH", p.Name, p.Version)
 	}
+	if !statuses[p.Status] {
+		return fmt.Errorf("pack %s: status %q must be draft or stable", p.Name, p.Status)
+	}
+	switch {
+	case p.Description == "":
+		return fmt.Errorf("pack %s: description is required", p.Name)
+	case p.Purpose == "":
+		return fmt.Errorf("pack %s: purpose is required", p.Name)
+	case len(p.Semantics) == 0:
+		return fmt.Errorf("pack %s: semantics is required (how values reset, what absent means, lag)", p.Name)
+	case p.RequiredAccess == "":
+		return fmt.Errorf("pack %s: requiredAccess is required", p.Name)
+	}
+	hasCurrent := false
+	for _, c := range p.Changes {
+		if !versionRe.MatchString(c.Version) || c.Change == "" {
+			return fmt.Errorf("pack %s: each change needs a semver version and a description", p.Name)
+		}
+		hasCurrent = hasCurrent || c.Version == p.Version
+	}
+	if !hasCurrent {
+		return fmt.Errorf("pack %s: changes has no entry for the current version %s", p.Name, p.Version)
+	}
 	if len(p.Metrics) == 0 {
 		return fmt.Errorf("pack %s: no metrics", p.Name)
 	}
@@ -110,6 +162,10 @@ func (m Metric) validate() error {
 		return fmt.Errorf("pack metrics are gauges; the _total suffix is reserved for counters")
 	case m.Help == "":
 		return fmt.Errorf("help is required")
+	case m.Unit == "":
+		return fmt.Errorf("unit is required")
+	case m.Meaning == "":
+		return fmt.Errorf("meaning is required")
 	case !strings.HasPrefix(m.Path, "/api/v2/"):
 		return fmt.Errorf("path must start with /api/v2/")
 	case !apiVerRe.MatchString(m.APIVersion):
