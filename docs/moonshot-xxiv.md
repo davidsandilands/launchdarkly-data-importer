@@ -21,9 +21,9 @@ LaunchDarkly holds a lot of data customers want in their own tools: usage, adopt
 
 ### Scenario #1
 
-**An adoption review needs the same facts gathered from scratch every time**
+**Every customer asks how to collect their data, and every answer starts from scratch**
 
-A customer success manager or SA is asked how a program is going: which teams are using flags, how many are stale, who still has a seat and doesn't use it. The answer is a one-off set of API calls and a spreadsheet. Next quarter it is rebuilt, a little differently, so the two answers can't be compared.
+SAs, TAMs and PS are all asked some version of "how do we get this data out of LaunchDarkly?" For each customer and each use case, someone has to work out what to pull, which API calls give it, and how to frame it so it answers the question being asked. Adoption, chargeback and showback each come out differently, and the answer is rebuilt for the next customer, even though most of the work is the same.
 
 ### Scenario #2
 
