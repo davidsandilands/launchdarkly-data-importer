@@ -11,13 +11,13 @@ Open two things: a terminal in the repo, and a browser tab on http://localhost:9
 ## Beats
 
 **0:00 The problem (say it, no screen needed, 20s)**
-"Every team that wants LaunchDarkly usage in Grafana or Datadog writes its own script, and nobody agrees what the numbers mean. Chargeback is the worst: client-side MAU by application, with overlaps and an unattributed remainder."
+"Getting data out of LaunchDarkly into the tools you already run is hand-built every time: usage, adoption, flag hygiene, seats. Every team writes its own script and nobody agrees what the numbers mean. I'll show the fix with usage and chargeback as the example."
 
 **0:20 One image, packs you choose (20s)**
 ```bash
 docker image inspect ld-pack-exporter:dev --format 'packs={{index .Config.Labels "io.launchdarkly.packs"}} size={{.Size}}'
 ```
-"One 4.5 MB image. PACKS picks which packs it serves. This one has usage and chargeback."
+"A pack is one file: API calls in, documented metrics out. A bundle is an image with the packs you choose. This one is 4.5 MB and has two packs, usage and chargeback. Any data question becomes another pack."
 
 **0:40 The docs come with the data (40s)**
 ```bash
@@ -36,7 +36,7 @@ Point at `application="unknown"`: "Usage with no application id shows up as unkn
 "GET only. Nothing is written to LaunchDarkly. It is showback, not billing, and the docs say so."
 
 **2:20 Close (10s)**
-"Next: adoption packs, and per-bundle images. Code is at github.com/davidsandilands/launchdarkly-data-importer."
+"Usage and chargeback are just the first two packs. Adoption, flag hygiene, seats and experimentation are the same recipe. Code is at github.com/davidsandilands/launchdarkly-data-importer."
 
 ## After
 ```bash
