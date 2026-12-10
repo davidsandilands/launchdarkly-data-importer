@@ -88,6 +88,17 @@ Both are joined in at query time. See [packs/usage/examples/promql.md](packs/usa
 - **Privacy.** Output is aggregated to project and environment. It never contains member, user or context data. You own retention in your backend.
 - **Beta APIs.** The usage API is in beta at LaunchDarkly, and the pack pins `LD-API-Version: beta`. If the API changes shape, the golden test fails and the pack is updated. Your metric names stay the same.
 
+## Demo data
+
+`demo/seed` sends synthetic client-side traffic to an account you own, so the chargeback pack has something to show: four tagged applications with overlapping users, plus some untagged traffic that lands in `unknown`. It needs only a client-side ID, which is not a secret. Context keys are deterministic, so running it again does not inflate the counts.
+
+```bash
+make seed CLIENT_ID=<client-side-id>           # prints the plan
+make seed CLIENT_ID=<client-side-id> SEND=1    # sends it
+```
+
+Only use it on an account you are happy to fill with fake usage. The usage API can take a while to show new traffic.
+
 ## Development
 
 ```sh

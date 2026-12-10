@@ -1,6 +1,6 @@
 VERSION ?= dev
 
-.PHONY: test build image run docs
+.PHONY: test build image run docs seed
 
 test:
 	go vet ./...
@@ -19,3 +19,8 @@ image:
 # Requires LD_API_TOKEN in the environment.
 run: build
 	./ld-pack-exporter
+
+# Send synthetic client-side traffic so a demo account has chargeback data.
+# Prints the plan only unless SEND=1. Needs CLIENT_ID (a client-side ID, not a secret).
+seed:
+	go run ./demo/seed -client-id "$(CLIENT_ID)" $(if $(SEND),-send,)
