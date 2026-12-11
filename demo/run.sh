@@ -13,8 +13,8 @@ if [ "${1:-}" = "stop" ]; then
   echo "demo stopped"; exit 0
 fi
 
-docker image inspect ld-pack-exporter:dev >/dev/null 2>&1 || \
-  docker build -q --build-arg PACKS=usage,chargeback -t ld-pack-exporter:dev .
+# Always build: layers are cached, and it stops the demo running a stale image.
+docker build -q --build-arg PACKS=usage,chargeback -t ld-pack-exporter:dev . >/dev/null 2>&1
 
 "$0" stop >/dev/null
 go build -o /tmp/ld-fakeld ./demo/fakeld
