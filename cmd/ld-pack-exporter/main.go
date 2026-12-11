@@ -86,7 +86,7 @@ func runDocs(args []string) error {
 	var (
 		names   = fs.String("packs", env("PACKS", "usage"), "comma-separated packs to document")
 		packDir = fs.String("pack-dir", env("PACK_DIR", ""), "load packs from this directory instead of the built-in copies")
-		format  = fs.String("format", "catalog", "catalog (markdown for everything served), contract (one pack's CONTRACT.md) or json")
+		format  = fs.String("format", "catalog", "catalog (markdown for everything served), reference (one-page metric tables), contract (one pack's CONTRACT.md) or json")
 		out     = fs.String("o", "", "write to this file instead of stdout")
 	)
 	if err := fs.Parse(args); err != nil {
@@ -100,6 +100,8 @@ func runDocs(args []string) error {
 	switch *format {
 	case "catalog":
 		text = docs.Bundle(ps)
+	case "reference":
+		text = docs.Reference(ps)
 	case "contract":
 		if len(ps) != 1 {
 			return errors.New("-format contract documents one pack; pass -packs <name>")

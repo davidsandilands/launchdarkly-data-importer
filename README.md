@@ -63,12 +63,15 @@ Every metric is documented from the same file that defines it, so the docs match
 
 ```sh
 docker run --rm ld-pack-exporter docs             # catalog of every metric the image serves
+docker run --rm ld-pack-exporter docs -format reference   # one-page tables: metric, definition, API call
 docker run --rm ld-pack-exporter docs -format json
 ```
 
+The one-page reference for everything in this repo is [docs/metric-reference.md](docs/metric-reference.md): an at-a-glance table of every metric, then per pack the definitions, the exact API calls and parameters, the labels and what to read before building on it.
+
 A running container serves the same at `http://localhost:9712/docs` (Markdown) and `http://localhost:9712/metrics.json`. For each metric the docs give its type, unit, labels, source API call, meaning, example output and series estimate, plus the semantics to read before building on it (resets, lag, what absent means).
 
-Each pack's `CONTRACT.md` is generated from its `pack.yaml`. After editing a pack, run `make docs`. `make test` fails if `CONTRACT.md` is stale, and also fails if the exporter serves a metric, label or help text that the docs do not describe.
+Each pack's `CONTRACT.md` and `docs/metric-reference.md` are generated from the `pack.yaml` files. After editing a pack, run `make docs`. `make test` fails if either is stale, and also fails if the exporter serves a metric, label or help text that the docs do not describe.
 
 ## Showback
 

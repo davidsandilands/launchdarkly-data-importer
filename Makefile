@@ -6,9 +6,9 @@ test:
 	go vet ./...
 	go test ./...
 
-# Regenerate each pack's CONTRACT.md from its pack.yaml.
+# Regenerate each pack's CONTRACT.md and docs/metric-reference.md from the pack.yaml files.
 docs:
-	UPDATE_DOCS=1 go test ./internal/docs -run TestContractIsCurrent
+	UPDATE_DOCS=1 go test ./internal/docs -run 'TestContractIsCurrent|TestReferenceIsCurrent'
 
 build:
 	CGO_ENABLED=0 go build -ldflags "-X main.version=$(VERSION)" -o ld-pack-exporter ./cmd/ld-pack-exporter

@@ -137,3 +137,75 @@ func titleCase(s string) string {
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
 }
+
+// Reference renders the one-page metric reference: every metric, its
+// definition and the API call behind it, as tables. It is the page to read, or
+// paste into a wiki, when you want the whole bundle at a glance. The file in
+// the repo (docs/metric-reference.md) must equal this output for the packs the
+// repo ships; a test fails if it does not.
+func Reference(ps []packs.Pack) string {
+	c := Build(ps)
+	var b strings.Builder
+	b.WriteString("# LaunchDarkly Data Connector: metric reference\n\n")
+	b.WriteString("<!-- Generated from the pack definitions by `ld-pack-exporter docs -format reference`. Do not edit by hand: change a pack.yaml and run `make docs`. -->\n\n")
+	b.WriteString("Every metric the bundle serves: what it means, what labels it carries and which LaunchDarkly API call produces it. All calls are `GET`. The exporter never writes to LaunchDarkly.\n\n")
+
+	b.WriteString("## At a glance\n\n")
+	b.WriteString("| Pack | Metric | Unit | Labels | LaunchDarkly API call |\n|---|---|---|---|---|\n")
+	n := 0
+	for _, p := range c.Packs {
+		for _, m := range p.Metrics {
+			n++
+			fmt.Fprintf(&b, "| `%s` | `%s` | %s | %s | `%s %s` |\n", p.Name, m.Name, m.Unit, labelList(m.Labels), m.Source.Method, m.Source.Path)
+		}
+	}
+	fmt.Fprintf(&b, "\n%d metrics across %d packs, all gauges. Plus the pack health metrics at the end of this page.\n", n, len(c.Packs))
+
+	for _, p := range c.Packs {
+		fmt.Fprintf(&b, "\n## %s pack\n\n", p.Name)
+		fmt.Fprintf(&b, "**Version:** %s · **Status:** %s\n\n%s\n\n", p.Version, p.Status, p.Purpose)
+		if p.Notice != "" {
+			fmt.Fprintf(&b, "%s\n\n", p.Notice)
+		}
+
+		b.WriteString("### Metric definitions\n\n| Metric | Unit | Labels | Definition |\n|---|---|---|---|\n")
+		for _, m := range p.Metrics {
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", m.Name, m.Unit, labelList(m.Labels), m.Meaning)
+		}
+
+		b.WriteString("\n### API calls\n\n")
+		fmt.Fprintf(&b, "All requests send `Authorization: <token>` and `LD-API-Version: %s`.\n\n", p.Metrics[0].Source.APIVersion)
+		b.WriteString("| Metric | Request | Query parameters | Time window |\n|---|---|---|---|\n")
+		for _, m := range p.Metrics {
+			fmt.Fprintf(&b, "| `%s` | `%s %s` | `%s` | %s |\n", m.Name, m.Source.Method, m.Source.Path, encodeQuery(m.Source.Query), windowText(m.Source.Window))
+		}
+
+		b.WriteString("\n### Labels\n\n| Label | Value | Read from the API response |\n|---|---|---|\n")
+		for _, l := range p.Labels {
+			src := make([]string, len(l.Sources))
+			for i, f := range l.Sources {
+				src[i] = "`metadata[]." + f + "`"
+			}
+			fmt.Fprintf(&b, "| `%s` | %s | %s |\n", l.Name, l.Description, strings.Join(src, " or "))
+		}
+
+		b.WriteString("\n### Read before you build on this\n\n")
+		for i, s := range p.Semantics {
+			fmt.Fprintf(&b, "%s. %s\n", strconv.Itoa(i+1), s)
+		}
+		fmt.Fprintf(&b, "\n**Token access:** %s\n", p.RequiredAccess)
+		fmt.Fprintf(&b, "\n**Series produced:** %s Full detail is in the pack's `CONTRACT.md`.\n", p.Cardinality.Example)
+	}
+
+	b.WriteString("\n## Pack health metrics\n\nEmitted for every pack above. They tell you whether each metric is being fetched and how fresh it is.\n\n")
+	writeHealth(&b, c.Health)
+	return strings.TrimRight(b.String(), "\n") + "\n"
+}
+
+func labelList(ls []string) string {
+	out := make([]string, len(ls))
+	for i, l := range ls {
+		out[i] = "`" + l + "`"
+	}
+	return strings.Join(out, ", ")
+}

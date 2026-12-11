@@ -73,3 +73,50 @@ func TestCardinalityMatchesSpecBudget(t *testing.T) {
 		t.Errorf("estimate=%d health=%d, want 1000 and 16", c.Estimate, c.Health)
 	}
 }
+
+// docs/metric-reference.md is the one-page reference for everything the repo
+// ships. It must equal the generator's output. `make docs` regenerates it.
+func TestReferenceIsCurrent(t *testing.T) {
+	ps, err := packs.Load("", packs.Embedded())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Reference(ps)
+	file := filepath.Join("..", "..", "docs", "metric-reference.md")
+	if os.Getenv("UPDATE_DOCS") != "" {
+		if err := os.WriteFile(file, []byte(want), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	got, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("%s is stale: run `make docs` and commit the result", file)
+	}
+}
+
+func TestReferenceListsEveryMetricAndItsAPICall(t *testing.T) {
+	ps, err := packs.Load("", packs.Embedded())
+	if err != nil {
+		t.Fatal(err)
+	}
+	md := Reference(ps)
+	for _, p := range ps {
+		for _, m := range p.Metrics {
+			if strings.Count(md, "`"+m.Name+"`") < 3 { // at a glance, definitions, API calls
+				t.Errorf("reference lists %s fewer than three times", m.Name)
+			}
+			if !strings.Contains(md, m.Path) {
+				t.Errorf("reference is missing the API path %s", m.Path)
+			}
+		}
+	}
+	for _, h := range packs.HealthMetrics {
+		if !strings.Contains(md, h.Name) {
+			t.Errorf("reference is missing health metric %s", h.Name)
+		}
+	}
+}

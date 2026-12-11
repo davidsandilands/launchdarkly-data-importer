@@ -55,7 +55,7 @@ Adding a pack means writing one definition file. The same rules apply to every p
 ### How it works
 
 - The exporter is stateless and only makes GET calls to the LaunchDarkly REST API.
-- `PACKS=usage,chargeback` chooses what one container serves. `/metrics` has the data. `/docs` and `/metrics.json` describe it. `ld-pack-exporter docs` prints the catalog with no token.
+- `PACKS=usage,chargeback` chooses what one container serves. `/metrics` has the data. `/docs` and `/metrics.json` describe it. `ld-pack-exporter docs` prints the catalog with no token, and `docs -format reference` prints a one-page table of every metric, its definition and the API call behind it (in the repo as `docs/metric-reference.md`).
 - A test fails if a pack's `CONTRACT.md` is out of date, and another fails if a metric is served that the docs do not describe.
 - Metrics are gauges. Labels come from a small fixed set (`project`, `environment`, `application`). Each pack's docs estimate its cardinality, because on Datadog every series is a custom metric.
 - The image is small (4.5 MB) and runs as a non-root user.
